@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      color: #333;
+    }
+    h1 {
+      margin-bottom: 15px;
+      font-size: 2.5rem;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .mode-select {
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.2);
+      padding: 10px 20px;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: bold;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      grid-template-rows: repeat(3, 120px);
+      gap: 10px;
+    }
+    .cell {
+      width: 120px;
+      height: 120px;
+      background: rgba(255,255,255,0.9);
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 3rem;
+      font-weight: bold;
+      color: #333;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .cell:hover {
+      transform: scale(1.08);
+      background: #fff;
+    }
+    .cell.win {
+      background: #ffeb3b;
+      color: #d32f2f;
+    }
+    .status {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 1.4rem;
+      background: rgba(255,255,255,0.8);
+      padding: 10px 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .scoreboard {
+      margin-top: 15px;
+      background: rgba(255,255,255,0.85);
+      padding: 12px 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      display: flex;
+      justify-content: space-between;
+      width: 260px;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+    .reset {
+      margin-top: 20px;
+      padding: 12px 25px;
+      border: none;
+      border-radius: 25px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .reset:hover {
+      background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <h1>Tic Tac Toe</h1>
+
+  <div class="mode-select">
+    <label>
+      <input type="radio" name="mode" value="pvp" checked> Player vs Player
+    </label>
+    <label style="margin-left: 15px;">
+      <input type="radio" name="mode" value="pvc"> Player vs Computer
+    </label>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="status" id="status">Player X's turn</div>
+
+  <div class="scoreboard">
+    <div>X Wins: <span id="xWins">0</span></div>
+    <div>O Wins: <span id="oWins">0</span></div>
+  </div>
+
+  <button class="reset" id="resetBtn">Reset Game</button>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const resetBtn = document.getElementById('resetBtn');
+    const modeRadios = document.querySelectorAll('input[name="mode"]');
+    const xWinsEl = document.getElementById('xWins');
+    const oWinsEl = document.getElementById('oWins');
+
+    let board, currentPlayer, gameOver, mode;
+    let xWins = 0, oWins = 0;
+
+    function initGame() {
+      board = Array(9).fill(null);
+      currentPlayer = 'X';
+      gameOver = false;
+      mode = document.querySelector('input[name="mode"]:checked').value;
+      boardEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.classList.add('cell');
+        cell.dataset.index = i;
+        cell.addEventListener('click', handleClick);
+        boardEl.appendChild(cell);
+      }
+      statusEl.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    function handleClick(e) {
+      const index = e.target.dataset.index;
+      if (board[index] || gameOver) return;
+      board[index] = currentPlayer;
+      e.target.textContent = currentPlayer;
+      e.target.style.color = currentPlayer === 'X' ? '#ff4e50' : '#2196f3';
+
+      const winPattern = checkWin();
+      if (winPattern) {
+        statusEl.textContent = `Player ${currentPlayer} wins! 🎉`;
+        winPattern.forEach(i => boardEl.querySelector(`.cell[data-index='${i}']`).classList.add('win'));
+        if (currentPlayer === 'X') {
+          xWins++;
+          xWinsEl.textContent = xWins;
+        } else {
+          oWins++;
+          oWinsEl.textContent = oWins;
+        }
+        gameOver = true;
+        return;
+      }
+
+      if (board.every(cell => cell)) {
+        statusEl.textContent = `It's a draw! 🤝`;
+        gameOver = true;
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      statusEl.textContent = `Player ${currentPlayer}'s turn`;
+
+      if (mode === 'pvc' && currentPlayer === 'O' && !gameOver) {
+        setTimeout(computerMove, 500);
+      }
+    }
+
+    function computerMove() {
+      let emptyIndices = board.map((val, idx) => val ? null : idx).filter(v => v !== null);
+      const move = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+      const cell = boardEl.querySelector(`.cell[data-index='${move}']`);
+      cell.click();
+    }
+
+    function checkWin() {
+      const winPatterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (let pattern of winPatterns) {
+        const [a,b,c] = pattern;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) return pattern;
+      }
+      return null;
+    }
+
+    resetBtn.addEventListener('click', initGame);
+    modeRadios.forEach(radio => radio.addEventListener('change', initGame));
+
+    initGame();
+  </script>
+</body>
+</html>
